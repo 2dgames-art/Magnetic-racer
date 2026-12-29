@@ -8,6 +8,7 @@
   const hud = document.getElementById("hud");
   const scoreVal = document.getElementById("scoreVal");
   const bestVal = document.getElementById("bestVal");
+  const timeVal = document.getElementById("timeVal");
   const speedVal = document.getElementById("speedVal");
   const comboBadge = document.getElementById("comboBadge");
   const polarityPill = document.getElementById("polarityPill");
@@ -41,9 +42,9 @@
 
   const LEVEL_ORDER = ["easy", "normal", "pro"];
   const LEVELS = {
-    easy: { label: "EASY", num: 1, baseSpeed: 300, maxSpeed: 640, shields: 4, spawnMul: 1.25, finishDist: 600 },
-    normal: { label: "NORMAL", num: 2, baseSpeed: 380, maxSpeed: 820, shields: 3, spawnMul: 1.0, finishDist: 900 },
-    pro: { label: "PRO", num: 3, baseSpeed: 480, maxSpeed: 980, shields: 2, spawnMul: 0.78, finishDist: 1200 },
+    easy: { label: "EASY", num: 1, baseSpeed: 300, maxSpeed: 640, shields: 4, spawnMul: 1.25, finishDist: 600, timeLimit: 60 },
+    normal: { label: "NORMAL", num: 2, baseSpeed: 380, maxSpeed: 820, shields: 3, spawnMul: 1.0, finishDist: 900, timeLimit: 55 },
+    pro: { label: "PRO", num: 3, baseSpeed: 480, maxSpeed: 980, shields: 2, spawnMul: 0.78, finishDist: 1200, timeLimit: 50 },
   };
   let selectedLevel = "normal";
 
@@ -147,6 +148,7 @@
 
   let score = 0;
   let distance = 0;
+  let timeLeft = 60;
   let speed = 380; // px/sec
   let boostTimer = 0;
   let combo = 1;
@@ -201,6 +203,7 @@
     const cfg = LEVELS[selectedLevel];
     score = 0;
     distance = 0;
+    timeLeft = cfg.timeLimit;
     speed = cfg.baseSpeed;
     boostTimer = 0;
     combo = 1;
@@ -319,6 +322,10 @@
   function updateHUD() {
     scoreVal.textContent = String(Math.floor(score));
     bestVal.textContent = String(bestScore);
+    if (timeVal) {
+      timeVal.textContent = `${Math.max(0, Math.ceil(timeLeft))}s`;
+      timeVal.style.color = timeLeft <= 10 ? "#ff4d4f" : "";
+    }
     const currentSpeed = speed + (boostTimer > 0 ? 220 : 0);
     speedVal.innerHTML = `${Math.round(currentSpeed * 0.48)} <small>km/h</small>`;
     updatePolarityHUD();
@@ -682,6 +689,15 @@
     if (comboTimer > 0) {
       comboTimer -= dt;
       if (comboTimer <= 0) combo = 1;
+    }
+
+    // Countdown timer
+    timeLeft -= dt;
+    if (timeLeft <= 0) {
+      timeLeft = 0;
+      updateHUD();
+      endGame();
+      return;
     }
 
     distance += (activeSpeed * dt) / 38;
