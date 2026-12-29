@@ -593,12 +593,33 @@
             }
           }
         }
-      } else if (e.type === "gate" && !e.triggered) {
+      } else if (e.type === "gate") {
+        // Magnetic Gate range force: attracts opposite polarity, repels same
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        const range = 200;
+        e.pullActive = false;
+        e.pullMatch = false;
+
+        if (!e.triggered && dist > 1 && dist < range) {
+          const isMatch = e.polarity !== player.polarity;
+          const force = (1 - dist / range) * (isMatch ? 820 : 480);
+          const dir = isMatch ? 1 : -1;
+          player.vx += (dx / dist) * force * dir * dt;
+          player.vy += (dy / dist) * force * 0.45 * dir * dt;
+          e.pullActive = true;
+          e.pullMatch = isMatch;
+          if (Math.random() < 0.1) sfx.repel();
+        }
+
         if (
+          !e.triggered &&
           Math.abs(player.y - e.y) < 22 &&
           Math.abs(player.x - e.x) < e.w / 2
         ) {
           e.triggered = true;
+          e.pullActive = false;
           const isMatch = e.polarity !== player.polarity;
           const gain = isMatch ? 200 * combo : 80;
           score += gain;
@@ -838,12 +859,33 @@
         ctx.textBaseline = "middle";
         ctx.fillText(e.polarity === 1 ? "N" : "S", 0, 1);
         ctx.restore();
-      } else if (e.type === "gate" && !e.triggered) {
+      } else if (e.type === "gate") {
+        // Magnetic Gate range force: attracts opposite polarity, repels same
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        const range = 200;
+        e.pullActive = false;
+        e.pullMatch = false;
+
+        if (!e.triggered && dist > 1 && dist < range) {
+          const isMatch = e.polarity !== player.polarity;
+          const force = (1 - dist / range) * (isMatch ? 820 : 480);
+          const dir = isMatch ? 1 : -1;
+          player.vx += (dx / dist) * force * dir * dt;
+          player.vy += (dy / dist) * force * 0.45 * dir * dt;
+          e.pullActive = true;
+          e.pullMatch = isMatch;
+          if (Math.random() < 0.1) sfx.repel();
+        }
+
         if (
+          !e.triggered &&
           Math.abs(player.y - e.y) < 22 &&
           Math.abs(player.x - e.x) < e.w / 2
         ) {
           e.triggered = true;
+          e.pullActive = false;
           const isMatch = e.polarity !== player.polarity;
           const gain = isMatch ? 200 * combo : 80;
           score += gain;
@@ -874,6 +916,58 @@
         }
       } else if (e.type === "gate") {
         const col = e.polarity === 1 ? COLORS.north : COLORS.south;
+
+        // Visible pulsing magnetic field zone
+        if (!e.triggered) {
+          const pulse = (Math.sin(performance.now() / 180) + 1) / 2;
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.14 + pulse * 0.14;
+          ctx.setLineDash([10, 10]);
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 120 + pulse * 45, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // Visible magnetic force tether arc when player is in range
+        if (e.pullActive) {
+          ctx.save();
+          const tetherCol = e.pullMatch ? col : COLORS.hazard;
+          ctx.strokeStyle = tetherCol;
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = tetherCol;
+          ctx.lineWidth = e.pullMatch ? 4 : 2.5;
+          if (!e.pullMatch) ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(e.x, e.y);
+          const midX = (e.x + player.x) / 2 + Math.sin(performance.now() / 35) * 14;
+          const midY = (e.y + player.y) / 2 + Math.cos(performance.now() / 35) * 10;
+          ctx.quadraticCurveTo(midX, midY, player.x, player.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Flowing force bead along the tether
+          const t = (performance.now() % 450) / 450;
+          const bt = e.pullMatch ? 1 - t : t;
+          const bx = (1 - bt) * (1 - bt) * e.x + 2 * (1 - bt) * bt * midX + bt * bt * player.x;
+          const by = (1 - bt) * (1 - bt) * e.y + 2 * (1 - bt) * bt * midY + bt * bt * player.y;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(bx, by, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          // Mini label near player
+          ctx.fillStyle = tetherCol;
+          ctx.font = "800 11px 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(e.pullMatch ? "MAGNET PULL" : "REPEL", player.x, player.y - 44);
+          ctx.restore();
+        }
+
         ctx.save();
         ctx.translate(e.x, e.y);
         // Glowing energy bar across lanes
