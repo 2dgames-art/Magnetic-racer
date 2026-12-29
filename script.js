@@ -363,6 +363,70 @@
     const randLane = () => Math.floor(Math.random() * lanes);
     const laneX = (idx) => trackLeft + laneW * idx + laneW / 2;
 
+    // Level 1 (Easy): Guided two-step racing layout
+    if (selectedLevel === "easy") {
+      if (distance < 300) {
+        // Step 1: Teach Magnetic Gate -> Shortcut pull-in with a simple cone to avoid
+        const side = Math.random() < 0.5 ? 0 : lanes - 1;
+        const sx = laneX(side);
+        const safeObsLane = side === 0 ? 2 : 1;
+        entities.push({
+          type: "shortcut",
+          x: sx,
+          y: -140,
+          w: laneW * 0.85,
+          h: 170,
+          triggered: false,
+        });
+        entities.push({
+          type: "gate",
+          x: sx,
+          y: -35,
+          w: laneW * 1.2,
+          h: 22,
+          polarity: player.polarity * -1, // Opposite polarity so pull is immediate
+          isShortcutGate: true,
+          triggered: false,
+        });
+        entities.push({
+          type: "obstacle",
+          kind: Math.random() < 0.5 ? "cone" : "rock",
+          x: laneX(safeObsLane),
+          y: -90,
+          w: 32,
+          h: 30,
+          radius: 16,
+        });
+      } else {
+        // Step 2: Combine static obstacles with magnetic gates & shortcuts
+        const obsLane = randLane();
+        const kinds = ["barrier", "rock", "cone", "block"];
+        const kind = kinds[Math.floor(Math.random() * kinds.length)];
+        entities.push({
+          type: "obstacle",
+          kind,
+          x: laneX(obsLane),
+          y: -50,
+          w: kind === "barrier" ? laneW * 0.68 : kind === "cone" ? 28 : 42,
+          h: kind === "barrier" ? 22 : kind === "cone" ? 30 : 34,
+          radius: kind === "cone" ? 15 : 21,
+        });
+        if (Math.random() < 0.65) {
+          let gateLane = (obsLane + 2) % lanes;
+          entities.push({
+            type: "gate",
+            x: laneX(gateLane),
+            y: -110,
+            w: laneW * 1.35,
+            h: 22,
+            polarity: Math.random() < 0.5 ? 1 : -1,
+            triggered: false,
+          });
+        }
+      }
+      return;
+    }
+
     const r = Math.random();
 
     if (r < 0.36) {
@@ -733,76 +797,6 @@
           }
           continue;
         }
-      } else if (e.type === "obstacle") {
-        ctx.save();
-        ctx.translate(e.x, e.y);
-        if (e.kind === "barrier") {
-          // Red & white striped road barrier
-          ctx.fillStyle = "#1f2937";
-          ctx.fillRect(-e.w / 2 - 4, -e.h / 2, 6, e.h + 4);
-          ctx.fillRect(e.w / 2 - 2, -e.h / 2, 6, e.h + 4);
-          const stripes = 6;
-          const sw = e.w / stripes;
-          for (let s = 0; s < stripes; s++) {
-            ctx.fillStyle = s % 2 === 0 ? "#ef4444" : "#f8fafc";
-            ctx.fillRect(-e.w / 2 + s * sw, -e.h / 2, sw, e.h - 4);
-          }
-          ctx.strokeStyle = "#0f172a";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h - 4);
-        } else if (e.kind === "rock") {
-          // Angular boulder rock
-          ctx.fillStyle = "#64748b";
-          ctx.strokeStyle = "#334155";
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(-20, 4);
-          ctx.lineTo(-14, -15);
-          ctx.lineTo(4, -18);
-          ctx.lineTo(20, -6);
-          ctx.lineTo(16, 14);
-          ctx.lineTo(-8, 16);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = "#94a3b8";
-          ctx.beginPath();
-          ctx.moveTo(-10, -10);
-          ctx.lineTo(3, -13);
-          ctx.lineTo(10, -3);
-          ctx.lineTo(-4, 0);
-          ctx.closePath();
-          ctx.fill();
-        } else if (e.kind === "cone") {
-          // Bright orange traffic cone
-          ctx.fillStyle = "#334155";
-          ctx.fillRect(-14, 8, 28, 7);
-          ctx.fillStyle = "#f97316";
-          ctx.beginPath();
-          ctx.moveTo(0, -16);
-          ctx.lineTo(12, 10);
-          ctx.lineTo(-12, 10);
-          ctx.closePath();
-          ctx.fill();
-          ctx.fillStyle = "#f8fafc";
-          ctx.beginPath();
-          ctx.moveTo(-4, -5);
-          ctx.lineTo(4, -5);
-          ctx.lineTo(7, 2);
-          ctx.lineTo(-7, 2);
-          ctx.closePath();
-          ctx.fill();
-        } else {
-          // Yellow & black hazard block
-          ctx.fillStyle = "#facc15";
-          ctx.strokeStyle = "#111827";
-          ctx.lineWidth = 3;
-          ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
-          ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h);
-          ctx.fillStyle = "#111827";
-          ctx.fillRect(-e.w / 2 + 4, -4, e.w - 8, 8);
-        }
-        ctx.restore();
       } else if (e.type === "boost") {
         if (
           Math.abs(player.x - e.x) < e.w / 2 + player.radius * 0.7 &&
@@ -819,7 +813,7 @@
         }
       } else if (e.type === "shield") {
         if (Math.hypot(e.x - player.x, e.y - player.y) < player.radius + e.radius) {
-          player.shields = Math.min(3, player.shields + 1);
+          player.shields = Math.min(LEVELS[selectedLevel].shields, player.shields + 1);
           sfx.orb(5);
           spawnBurst(e.x, e.y, COLORS.shield, 18, 210);
           spawnFloatingText(e.x, e.y, "+SHIELD", COLORS.shield);
@@ -1335,6 +1329,27 @@
       ctx.fillText(t.text, t.x, t.y);
     }
     ctx.globalAlpha = 1;
+
+    // Level 1 guided 2-step tutorial banner
+    if (gameState === "playing" && selectedLevel === "easy") {
+      const msg = distance < 300
+        ? "STEP 1: Use Magnetic Gates (SPACE) to pull into the SHORTCUT!"
+        : "STEP 2: Dodge static obstacles & reach the 600m finish line!";
+      ctx.save();
+      ctx.fillStyle = "rgba(8, 13, 25, 0.78)";
+      const bw = Math.min(trackWidth - 20, 480);
+      const bx = width / 2 - bw / 2;
+      ctx.fillRect(bx, 74, bw, 30);
+      ctx.strokeStyle = distance < 300 ? COLORS.north : COLORS.boost;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bx, 74, bw, 30);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(msg, width / 2, 89);
+      ctx.restore();
+    }
 
     ctx.restore();
   }
