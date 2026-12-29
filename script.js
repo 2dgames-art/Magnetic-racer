@@ -14,6 +14,7 @@
   const polarityPill = document.getElementById("polarityPill");
   const polarityText = document.getElementById("polarityText");
   const shieldBar = document.getElementById("shieldBar");
+  const pauseBtn = document.getElementById("pauseBtn");
   const muteBtn = document.getElementById("muteBtn");
 
   const startScreen = document.getElementById("startScreen");
@@ -279,9 +280,11 @@
   function togglePause() {
     if (gameState === "playing") {
       gameState = "paused";
+      if (pauseBtn) pauseBtn.textContent = "▶";
       pauseScreen.classList.remove("hidden");
     } else if (gameState === "paused") {
       gameState = "playing";
+      if (pauseBtn) pauseBtn.textContent = "⏸";
       pauseScreen.classList.add("hidden");
       lastTime = performance.now();
     }
@@ -1894,6 +1897,7 @@
     startScreen.classList.remove("hidden");
   });
   resumeBtn.addEventListener("click", togglePause);
+  if (pauseBtn) pauseBtn.addEventListener("click", togglePause);
   restartFromPauseBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
   if (mainMenuBtn) {
