@@ -378,14 +378,26 @@
         triggered: false,
       });
     } else if (r < 0.88) {
-      // Shortcut lane strip along the left or right edge
+      // Magnetic Shortcut System: paired gate pulls player into the shortcut road
       const side = Math.random() < 0.5 ? 0 : lanes - 1;
+      const sx = laneX(side);
+      const gatePol = Math.random() < 0.5 ? 1 : -1;
       entities.push({
         type: "shortcut",
-        x: laneX(side),
-        y: -110,
-        w: laneW * 0.78,
-        h: 150,
+        x: sx,
+        y: -140,
+        w: laneW * 0.82,
+        h: 170,
+        triggered: false,
+      });
+      entities.push({
+        type: "gate",
+        x: sx,
+        y: -40,
+        w: laneW * 1.15,
+        h: 22,
+        polarity: gatePol,
+        isShortcutGate: true,
         triggered: false,
       });
     } else if (r < 0.94) {
@@ -641,12 +653,13 @@
           Math.abs(player.y - e.y) < e.h / 2
         ) {
           e.triggered = true;
-          score += 250;
-          boostTimer = Math.max(boostTimer, 2.2);
-          shake = 4;
+          score += 300;
+          distance += 120;
+          boostTimer = Math.max(boostTimer, 2.5);
+          shake = 5;
           sfx.boost();
-          spawnBurst(player.x, player.y, COLORS.shield, 20, 240);
-          spawnFloatingText(player.x, e.y, "SHORTCUT +250!", COLORS.shield);
+          spawnBurst(player.x, player.y, COLORS.shield, 24, 260);
+          spawnFloatingText(player.x, e.y - 10, "SHORTCUT! +120m", COLORS.shield);
         }
       } else if (e.type === "boost") {
         if (
@@ -907,12 +920,13 @@
           Math.abs(player.y - e.y) < e.h / 2
         ) {
           e.triggered = true;
-          score += 250;
-          boostTimer = Math.max(boostTimer, 2.2);
-          shake = 4;
+          score += 300;
+          distance += 120;
+          boostTimer = Math.max(boostTimer, 2.5);
+          shake = 5;
           sfx.boost();
-          spawnBurst(player.x, player.y, COLORS.shield, 20, 240);
-          spawnFloatingText(player.x, e.y, "SHORTCUT +250!", COLORS.shield);
+          spawnBurst(player.x, player.y, COLORS.shield, 24, 260);
+          spawnFloatingText(player.x, e.y - 10, "SHORTCUT! +120m", COLORS.shield);
         }
       } else if (e.type === "gate") {
         const col = e.polarity === 1 ? COLORS.north : COLORS.south;
