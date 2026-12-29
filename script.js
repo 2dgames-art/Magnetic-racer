@@ -356,15 +356,29 @@
         });
       }
     } else if (r < 0.62) {
-      // Magnetic Pylon (same polarity repels strongly; hitting hurts)
+      // Static obstacle (road barrier, rock, cone, or block) or magnetic pylon
       const lane = randLane();
-      entities.push({
-        type: "pylon",
-        x: laneX(lane),
-        y: -50,
-        radius: 22,
-        polarity: Math.random() < 0.5 ? 1 : -1,
-      });
+      if (Math.random() < 0.65) {
+        const kinds = ["barrier", "rock", "cone", "block"];
+        const kind = kinds[Math.floor(Math.random() * kinds.length)];
+        entities.push({
+          type: "obstacle",
+          kind,
+          x: laneX(lane),
+          y: -50,
+          w: kind === "barrier" ? laneW * 0.68 : kind === "cone" ? 28 : 42,
+          h: kind === "barrier" ? 22 : kind === "cone" ? 30 : 34,
+          radius: kind === "cone" ? 15 : 21,
+        });
+      } else {
+        entities.push({
+          type: "pylon",
+          x: laneX(lane),
+          y: -50,
+          radius: 22,
+          polarity: Math.random() < 0.5 ? 1 : -1,
+        });
+      }
     } else if (r < 0.78) {
       // Magnetic Gate spanning 2 lanes
       const startLane = Math.floor(Math.random() * (lanes - 1));
@@ -661,6 +675,97 @@
           spawnBurst(player.x, player.y, COLORS.shield, 24, 260);
           spawnFloatingText(player.x, e.y - 10, "SHORTCUT! +120m", COLORS.shield);
         }
+      } else if (e.type === "obstacle") {
+        // Collision detection between player car and static obstacle
+        const hitX = Math.abs(player.x - e.x) < e.w / 2 + player.radius * 0.72;
+        const hitY = Math.abs(player.y - e.y) < e.h / 2 + player.radius * 0.85;
+        if (hitX && hitY && player.invuln <= 0) {
+          player.shields -= 1;
+          player.invuln = 1.2;
+          combo = 1;
+          comboTimer = 0;
+          shake = 14;
+          sfx.hit();
+          spawnBurst(e.x, e.y, COLORS.hazard, 24, 280);
+          spawnFloatingText(player.x, player.y - 26, `${e.kind.toUpperCase()} HIT!`, COLORS.hazard);
+          entities.splice(i, 1);
+          if (player.shields <= 0) {
+            updateHUD();
+            endGame();
+            return;
+          }
+          continue;
+        }
+      } else if (e.type === "obstacle") {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        if (e.kind === "barrier") {
+          // Red & white striped road barrier
+          ctx.fillStyle = "#1f2937";
+          ctx.fillRect(-e.w / 2 - 4, -e.h / 2, 6, e.h + 4);
+          ctx.fillRect(e.w / 2 - 2, -e.h / 2, 6, e.h + 4);
+          const stripes = 6;
+          const sw = e.w / stripes;
+          for (let s = 0; s < stripes; s++) {
+            ctx.fillStyle = s % 2 === 0 ? "#ef4444" : "#f8fafc";
+            ctx.fillRect(-e.w / 2 + s * sw, -e.h / 2, sw, e.h - 4);
+          }
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h - 4);
+        } else if (e.kind === "rock") {
+          // Angular boulder rock
+          ctx.fillStyle = "#64748b";
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-20, 4);
+          ctx.lineTo(-14, -15);
+          ctx.lineTo(4, -18);
+          ctx.lineTo(20, -6);
+          ctx.lineTo(16, 14);
+          ctx.lineTo(-8, 16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#94a3b8";
+          ctx.beginPath();
+          ctx.moveTo(-10, -10);
+          ctx.lineTo(3, -13);
+          ctx.lineTo(10, -3);
+          ctx.lineTo(-4, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else if (e.kind === "cone") {
+          // Bright orange traffic cone
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(-14, 8, 28, 7);
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath();
+          ctx.moveTo(0, -16);
+          ctx.lineTo(12, 10);
+          ctx.lineTo(-12, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.moveTo(-4, -5);
+          ctx.lineTo(4, -5);
+          ctx.lineTo(7, 2);
+          ctx.lineTo(-7, 2);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Yellow & black hazard block
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 3;
+          ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
+          ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h);
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(-e.w / 2 + 4, -4, e.w - 8, 8);
+        }
+        ctx.restore();
       } else if (e.type === "boost") {
         if (
           Math.abs(player.x - e.x) < e.w / 2 + player.radius * 0.7 &&
@@ -1027,6 +1132,97 @@
         ctx.fillText("SHORTCUT", 0, -10);
         ctx.font = "900 16px 'Segoe UI', sans-serif";
         ctx.fillText("▲▲▲", 0, 12);
+        ctx.restore();
+      } else if (e.type === "obstacle") {
+        // Collision detection between player car and static obstacle
+        const hitX = Math.abs(player.x - e.x) < e.w / 2 + player.radius * 0.72;
+        const hitY = Math.abs(player.y - e.y) < e.h / 2 + player.radius * 0.85;
+        if (hitX && hitY && player.invuln <= 0) {
+          player.shields -= 1;
+          player.invuln = 1.2;
+          combo = 1;
+          comboTimer = 0;
+          shake = 14;
+          sfx.hit();
+          spawnBurst(e.x, e.y, COLORS.hazard, 24, 280);
+          spawnFloatingText(player.x, player.y - 26, `${e.kind.toUpperCase()} HIT!`, COLORS.hazard);
+          entities.splice(i, 1);
+          if (player.shields <= 0) {
+            updateHUD();
+            endGame();
+            return;
+          }
+          continue;
+        }
+      } else if (e.type === "obstacle") {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        if (e.kind === "barrier") {
+          // Red & white striped road barrier
+          ctx.fillStyle = "#1f2937";
+          ctx.fillRect(-e.w / 2 - 4, -e.h / 2, 6, e.h + 4);
+          ctx.fillRect(e.w / 2 - 2, -e.h / 2, 6, e.h + 4);
+          const stripes = 6;
+          const sw = e.w / stripes;
+          for (let s = 0; s < stripes; s++) {
+            ctx.fillStyle = s % 2 === 0 ? "#ef4444" : "#f8fafc";
+            ctx.fillRect(-e.w / 2 + s * sw, -e.h / 2, sw, e.h - 4);
+          }
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h - 4);
+        } else if (e.kind === "rock") {
+          // Angular boulder rock
+          ctx.fillStyle = "#64748b";
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-20, 4);
+          ctx.lineTo(-14, -15);
+          ctx.lineTo(4, -18);
+          ctx.lineTo(20, -6);
+          ctx.lineTo(16, 14);
+          ctx.lineTo(-8, 16);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#94a3b8";
+          ctx.beginPath();
+          ctx.moveTo(-10, -10);
+          ctx.lineTo(3, -13);
+          ctx.lineTo(10, -3);
+          ctx.lineTo(-4, 0);
+          ctx.closePath();
+          ctx.fill();
+        } else if (e.kind === "cone") {
+          // Bright orange traffic cone
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(-14, 8, 28, 7);
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath();
+          ctx.moveTo(0, -16);
+          ctx.lineTo(12, 10);
+          ctx.lineTo(-12, 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.moveTo(-4, -5);
+          ctx.lineTo(4, -5);
+          ctx.lineTo(7, 2);
+          ctx.lineTo(-7, 2);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Yellow & black hazard block
+          ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#111827";
+          ctx.lineWidth = 3;
+          ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
+          ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h);
+          ctx.fillStyle = "#111827";
+          ctx.fillRect(-e.w / 2 + 4, -4, e.w - 8, 8);
+        }
         ctx.restore();
       } else if (e.type === "boost") {
         ctx.save();
