@@ -121,13 +121,14 @@
   let bestScore = Number(localStorage.getItem(STORAGE_KEY) || 0);
   bestVal.textContent = String(bestScore);
 
-  const keys = { left: false, right: false };
+  const keys = { left: false, right: false, up: false, down: false };
 
   const player = {
     x: 0,
     y: 0,
     vx: 0,
-    radius: 18,
+    vy: 0,
+    radius: 20,
     polarity: 1, // 1 = North (Cyan), -1 = South (Magenta)
     shields: 3,
     invuln: 0,
@@ -202,6 +203,7 @@
     player.x = width / 2;
     player.y = height * 0.78;
     player.vx = 0;
+    player.vy = 0;
     player.polarity = 1;
     player.shields = cfg.shields;
     player.invuln = 0;
@@ -463,25 +465,42 @@
     score += dt * 12 * (boostTimer > 0 ? 1.8 : 1);
     scrollOffset = (scrollOffset + activeSpeed * dt) % 90;
 
-    // Steering
-    const accel = 1850;
+    // Smooth 4-way movement (Left, Right, Forward, Back)
+    const accel = 1950;
     const maxVx = 560;
+    const maxVy = 420;
     if (keys.left) player.vx -= accel * dt;
     if (keys.right) player.vx += accel * dt;
     if (!keys.left && !keys.right) {
       player.vx *= Math.pow(0.002, dt);
     }
+    if (keys.up) player.vy -= accel * 0.85 * dt;
+    if (keys.down) player.vy += accel * 0.85 * dt;
+    if (!keys.up && !keys.down) {
+      player.vy *= Math.pow(0.003, dt);
+    }
     player.vx = Math.max(-maxVx, Math.min(maxVx, player.vx));
+    player.vy = Math.max(-maxVy, Math.min(maxVy, player.vy));
     player.x += player.vx * dt;
+    player.y += player.vy * dt;
 
-    // Track boundary walls
-    const margin = player.radius + 8;
+    // Track boundary walls (left/right & top/bottom)
+    const margin = player.radius + 10;
     if (player.x < trackLeft + margin) {
       player.x = trackLeft + margin;
       player.vx = Math.abs(player.vx) * 0.25;
     } else if (player.x > trackRight - margin) {
       player.x = trackRight - margin;
       player.vx = -Math.abs(player.vx) * 0.25;
+    }
+    const minY = 90;
+    const maxY = height - 60;
+    if (player.y < minY) {
+      player.y = minY;
+      player.vy = Math.abs(player.vy) * 0.2;
+    } else if (player.y > maxY) {
+      player.y = maxY;
+      player.vy = -Math.abs(player.vy) * 0.2;
     }
 
     player.tilt = Math.max(-0.35, Math.min(0.35, player.vx / 1100));
@@ -996,43 +1015,121 @@
       ctx.globalAlpha = player.flipAnim * 0.7;
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 0, 26 + (1 - player.flipAnim) * 28, 0, Math.PI * 2);
+      ctx.arc(0, 0, 30 + (1 - player.flipAnim) * 28, 0, Math.PI * 2);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
 
-    // Ship body (sleek mag-lev racer)
-    ctx.shadowBlur = 22;
-    ctx.shadowColor = col;
-    ctx.fillStyle = "#e2e8f0";
-    ctx.strokeStyle = col;
-    ctx.lineWidth = 3;
-
+    // Headlight glow cones
+    const beamGrad = ctx.createLinearGradient(0, -32, 0, -92);
+    beamGrad.addColorStop(0, "rgba(255, 250, 210, 0.35)");
+    beamGrad.addColorStop(1, "rgba(255, 250, 210, 0)");
+    ctx.fillStyle = beamGrad;
     ctx.beginPath();
-    ctx.moveTo(0, -28);
-    ctx.lineTo(18, 12);
-    ctx.lineTo(10, 22);
-    ctx.lineTo(0, 15);
-    ctx.lineTo(-10, 22);
-    ctx.lineTo(-18, 12);
+    ctx.moveTo(-12, -30);
+    ctx.lineTo(-28, -92);
+    ctx.lineTo(-2, -92);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(12, -30);
+    ctx.lineTo(2, -92);
+    ctx.lineTo(28, -92);
+    ctx.closePath();
+    ctx.fill();
+
+    // Neon polarity underglow
+    ctx.shadowBlur = 24;
+    ctx.shadowColor = col;
+
+    // Wheels (4 racing tires)
+    ctx.fillStyle = "#0f172a";
+    const wheels = [
+      [-19, -20],
+      [13, -20],
+      [-20, 8],
+      [14, 8],
+    ];
+    for (const [wx, wy] of wheels) {
+      ctx.fillRect(wx, wy, 6, 14);
+    }
+
+    // Main car body (aerodynamic sports car)
+    const bodyGrad = ctx.createLinearGradient(-18, 0, 18, 0);
+    bodyGrad.addColorStop(0, "#1e293b");
+    bodyGrad.addColorStop(0.5, "#f8fafc");
+    bodyGrad.addColorStop(1, "#1e293b");
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, -34);
+    ctx.quadraticCurveTo(15, -30, 17, -14);
+    ctx.lineTo(18, 18);
+    ctx.quadraticCurveTo(17, 29, 10, 30);
+    ctx.lineTo(-10, 30);
+    ctx.quadraticCurveTo(-17, 29, -18, 18);
+    ctx.lineTo(-17, -14);
+    ctx.quadraticCurveTo(-15, -30, 0, -34);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-
-    // Cockpit / polarity core
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.ellipse(0, -4, 6, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
-
     ctx.shadowBlur = 0;
 
-    // Tiny N/S badge
+    // Center racing stripe
+    ctx.fillStyle = col;
+    ctx.fillRect(-3.5, -31, 7, 58);
+
+    // Tinted windshield & cabin
+    ctx.fillStyle = "#0b1220";
+    ctx.beginPath();
+    ctx.moveTo(-11, -10);
+    ctx.quadraticCurveTo(0, -18, 11, -10);
+    ctx.lineTo(9, 10);
+    ctx.quadraticCurveTo(0, 14, -9, 10);
+    ctx.closePath();
+    ctx.fill();
+
+    // Windshield highlight
+    ctx.fillStyle = "rgba(186, 230, 253, 0.32)";
+    ctx.beginPath();
+    ctx.moveTo(-9, -9);
+    ctx.quadraticCurveTo(0, -15, 9, -9);
+    ctx.lineTo(6, -2);
+    ctx.lineTo(-6, -2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rear spoiler
+    ctx.fillStyle = "#0f172a";
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-19, 24, 38, 6);
+    ctx.strokeRect(-19, 24, 38, 6);
+
+    // Headlights
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(-13, -29, 6, 3);
+    ctx.fillRect(7, -29, 6, 3);
+
+    // Brake / tail lights (glow brighter when reversing/braking)
+    ctx.fillStyle = keys.down ? "#ff2222" : "#ef4444";
+    ctx.shadowBlur = keys.down ? 16 : 6;
+    ctx.shadowColor = "#ff2222";
+    ctx.fillRect(-14, 28, 7, 3);
+    ctx.fillRect(7, 28, 7, 3);
+    ctx.shadowBlur = 0;
+
+    // Crisp N/S polarity badge on the roof
     ctx.fillStyle = "#07101d";
+    ctx.beginPath();
+    ctx.arc(0, 2, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = col;
     ctx.font = "900 10px 'Segoe UI', sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(player.polarity === 1 ? "N" : "S", 0, -4);
+    ctx.fillText(player.polarity === 1 ? "N" : "S", 0, 2.5);
 
     ctx.restore();
   }
@@ -1051,6 +1148,14 @@
   window.addEventListener("keydown", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "ArrowUp" || e.code === "KeyW") {
+      e.preventDefault();
+      keys.up = true;
+    }
+    if (e.code === "ArrowDown" || e.code === "KeyS") {
+      e.preventDefault();
+      keys.down = true;
+    }
 
     if (e.code === "Space" || e.code === "ShiftLeft" || e.code === "ShiftRight") {
       e.preventDefault();
@@ -1072,6 +1177,8 @@
   window.addEventListener("keyup", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = false;
+    if (e.code === "ArrowDown" || e.code === "KeyS") keys.down = false;
   });
 
   // Simple touch/click support
