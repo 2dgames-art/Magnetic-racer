@@ -36,6 +36,12 @@
   const restartBtn = document.getElementById("restartBtn");
   const mainMenuBtn = document.getElementById("mainMenuBtn");
   const gameOverReason = document.getElementById("gameOverReason");
+  const touchControls = document.getElementById("touchControls");
+  const btnUp = document.getElementById("btnUp");
+  const btnDown = document.getElementById("btnDown");
+  const btnLeft = document.getElementById("btnLeft");
+  const btnRight = document.getElementById("btnRight");
+  const btnFlip = document.getElementById("btnFlip");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const menuFromCompleteBtn = document.getElementById("menuFromCompleteBtn");
   const completeSubtitle = document.getElementById("completeSubtitle");
@@ -251,6 +257,7 @@
     pauseScreen.classList.add("hidden");
     gameOverScreen.classList.add("hidden");
     hud.classList.remove("hidden");
+    if (touchControls) touchControls.classList.remove("hidden");
   }
 
   function completeLevel() {
@@ -1913,6 +1920,29 @@
     muted = !muted;
     muteBtn.textContent = muted ? "🔇" : "🔊";
   });
+
+  // Mobile touch control buttons
+  function bindHoldButton(btn, keyName) {
+    if (!btn) return;
+    const set = (val) => (e) => {
+      e.preventDefault();
+      keys[keyName] = val;
+    };
+    btn.addEventListener("pointerdown", set(true));
+    btn.addEventListener("pointerup", set(false));
+    btn.addEventListener("pointercancel", set(false));
+    btn.addEventListener("pointerleave", set(false));
+  }
+  bindHoldButton(btnLeft, "left");
+  bindHoldButton(btnRight, "right");
+  bindHoldButton(btnUp, "up");
+  bindHoldButton(btnDown, "down");
+  if (btnFlip) {
+    btnFlip.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      flipPolarity();
+    });
+  }
 
   // Boot
   resize();
