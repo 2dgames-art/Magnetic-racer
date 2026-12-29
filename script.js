@@ -430,26 +430,49 @@
     // Level 2 (Normal): Two simultaneous magnetic targets, narrow shortcuts, and dynamic hazards
     if (selectedLevel === "normal") {
       const r2 = Math.random();
-      if (r2 < 0.42) {
-        // Two simultaneous magnetic gates (N on one side, S on the other)
+      if (r2 < 0.48) {
+        // Dual magnetic targets: one leads to the SHORTCUT, the other has a decoy obstacle
         const leftPol = Math.random() < 0.5 ? 1 : -1;
+        const shortcutOnLeft = Math.random() < 0.5;
+        const scLane = shortcutOnLeft ? 0 : lanes - 1;
+        const decoyX = shortcutOnLeft ? laneX(2.5) : laneX(0.5);
+
+        entities.push({
+          type: "shortcut",
+          x: laneX(scLane),
+          y: -155,
+          w: laneW * 0.62,
+          h: 170,
+          triggered: false,
+        });
         entities.push({
           type: "gate",
           x: laneX(0.5),
           y: -45,
-          w: laneW * 1.5,
+          w: laneW * 1.45,
           h: 22,
           polarity: leftPol,
+          isShortcutGate: shortcutOnLeft,
           triggered: false,
         });
         entities.push({
           type: "gate",
           x: laneX(2.5),
           y: -45,
-          w: laneW * 1.5,
+          w: laneW * 1.45,
           h: 22,
           polarity: leftPol * -1,
+          isShortcutGate: !shortcutOnLeft,
           triggered: false,
+        });
+        entities.push({
+          type: "obstacle",
+          kind: "rock",
+          x: decoyX,
+          y: -125,
+          w: 40,
+          h: 34,
+          radius: 20,
         });
       } else if (r2 < 0.72) {
         // Narrow shortcut paired with magnetic gate
