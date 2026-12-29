@@ -33,6 +33,8 @@
   const resumeBtn = document.getElementById("resumeBtn");
   const restartFromPauseBtn = document.getElementById("restartFromPauseBtn");
   const restartBtn = document.getElementById("restartBtn");
+  const mainMenuBtn = document.getElementById("mainMenuBtn");
+  const gameOverReason = document.getElementById("gameOverReason");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const menuFromCompleteBtn = document.getElementById("menuFromCompleteBtn");
   const completeSubtitle = document.getElementById("completeSubtitle");
@@ -294,12 +296,13 @@
     updatePolarityHUD();
   }
 
-  function endGame() {
+  function endGame(reason = "You crashed into a hazard!") {
     gameState = "gameover";
     if (score > bestScore) {
       bestScore = Math.floor(score);
       localStorage.setItem(STORAGE_KEY, String(bestScore));
     }
+    if (gameOverReason) gameOverReason.textContent = reason;
     finalScore.textContent = String(Math.floor(score));
     finalBest.textContent = String(bestScore);
     finalDist.textContent = `${Math.floor(distance)}m`;
@@ -696,7 +699,7 @@
     if (timeLeft <= 0) {
       timeLeft = 0;
       updateHUD();
-      endGame();
+      endGame("Time ran out! Race faster next time.");
       return;
     }
 
@@ -1893,6 +1896,14 @@
   resumeBtn.addEventListener("click", togglePause);
   restartFromPauseBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+  if (mainMenuBtn) {
+    mainMenuBtn.addEventListener("click", () => {
+      gameOverScreen.classList.add("hidden");
+      hud.classList.add("hidden");
+      gameState = "start";
+      startScreen.classList.remove("hidden");
+    });
+  }
 
   muteBtn.addEventListener("click", () => {
     muted = !muted;

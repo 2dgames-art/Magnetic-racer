@@ -167,7 +167,8 @@
     <!-- Game Over Overlay -->
     <div id="gameOverScreen" class="overlay hidden">
       <div class="panel compact">
-        <h2>RACE OVER</h2>
+        <h2>GAME OVER</h2>
+        <p id="gameOverReason" class="subtitle" style="margin-bottom: 18px;">You crashed! Better luck next race.</p>
         <div class="stats-row">
           <div class="stat">
             <span class="label">SCORE</span>
@@ -182,7 +183,8 @@
             <span id="finalDist" class="value">0m</span>
           </div>
         </div>
-        <button id="restartBtn" class="primary-btn">RACE AGAIN</button>
+        <button id="restartBtn" class="primary-btn">RESTART</button>
+        <button id="mainMenuBtn" class="secondary-btn">MAIN MENU</button>
       </div>
     </div>
   </div>
