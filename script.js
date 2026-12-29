@@ -45,9 +45,9 @@
 
   const LEVEL_ORDER = ["easy", "normal", "pro"];
   const LEVELS = {
-    easy: { label: "EASY", num: 1, baseSpeed: 300, maxSpeed: 640, shields: 4, spawnMul: 1.25, finishDist: 600, timeLimit: 60 },
-    normal: { label: "NORMAL", num: 2, baseSpeed: 380, maxSpeed: 820, shields: 3, spawnMul: 1.0, finishDist: 900, timeLimit: 55 },
-    pro: { label: "PRO", num: 3, baseSpeed: 480, maxSpeed: 980, shields: 2, spawnMul: 0.78, finishDist: 1200, timeLimit: 50 },
+    easy: { label: "EASY", num: 1, baseSpeed: 300, maxSpeed: 640, shields: 4, spawnMul: 1.25, finishDist: 600, timeLimit: 120 },
+    normal: { label: "NORMAL", num: 2, baseSpeed: 380, maxSpeed: 820, shields: 3, spawnMul: 1.0, finishDist: 900, timeLimit: 110 },
+    pro: { label: "PRO", num: 3, baseSpeed: 480, maxSpeed: 980, shields: 2, spawnMul: 0.78, finishDist: 1200, timeLimit: 100 },
   };
   let selectedLevel = "normal";
 
