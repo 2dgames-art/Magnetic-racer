@@ -749,6 +749,15 @@
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
       spawnWave();
+      // Frequently spawn a line of 2 golden coins to collect
+      if (Math.random() < 0.65) {
+        const lanes = 4;
+        const laneW = trackWidth / lanes;
+        const cLane = Math.floor(Math.random() * lanes);
+        const cx = trackLeft + laneW * cLane + laneW / 2;
+        entities.push({ type: "coin", x: cx, y: -35, radius: 13 });
+        entities.push({ type: "coin", x: cx, y: -85, radius: 13 });
+      }
       const baseInterval = Math.max(0.42, 1.05 - (speed - 380) / 850);
       spawnTimer = baseInterval * (0.82 + Math.random() * 0.35);
     }
@@ -895,7 +904,39 @@
           spawnBurst(player.x, player.y, COLORS.shield, 24, 260);
           spawnFloatingText(player.x, e.y - 10, "SHORTCUT! +120m", COLORS.shield);
         }
+      } else if (e.type === "coin") {
+        // Collectible golden coin
+        if (Math.hypot(e.x - player.x, e.y - player.y) < player.radius + e.radius) {
+          const gain = 50 * combo;
+          score += gain;
+          sfx.orb(combo);
+          spawnBurst(e.x, e.y, COLORS.boost, 10, 160);
+          spawnFloatingText(e.x, e.y, `+${gain}`, COLORS.boost);
+          entities.splice(i, 1);
+          continue;
+        }
+      } else if (e.type === "coin") {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        const spin = Math.abs(Math.cos(performance.now() / 180));
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = COLORS.boost;
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(4, e.radius * spin), e.radius, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
       } else if (e.type === "obstacle") {
+        // Bonus points for safely avoiding an obstacle
+        if (!e.dodged && e.y > player.y + 45) {
+          e.dodged = true;
+          score += 25;
+          spawnFloatingText(e.x, player.y + 10, "DODGE +25", COLORS.shield);
+        }
         // Collision detection between player car and static obstacle
         const hitX = Math.abs(player.x - e.x) < e.w / 2 + player.radius * 0.72;
         const hitY = Math.abs(player.y - e.y) < e.h / 2 + player.radius * 0.85;
@@ -1322,7 +1363,39 @@
         ctx.font = "900 16px 'Segoe UI', sans-serif";
         ctx.fillText("▲▲▲", 0, 12);
         ctx.restore();
+      } else if (e.type === "coin") {
+        // Collectible golden coin
+        if (Math.hypot(e.x - player.x, e.y - player.y) < player.radius + e.radius) {
+          const gain = 50 * combo;
+          score += gain;
+          sfx.orb(combo);
+          spawnBurst(e.x, e.y, COLORS.boost, 10, 160);
+          spawnFloatingText(e.x, e.y, `+${gain}`, COLORS.boost);
+          entities.splice(i, 1);
+          continue;
+        }
+      } else if (e.type === "coin") {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        const spin = Math.abs(Math.cos(performance.now() / 180));
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = COLORS.boost;
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(4, e.radius * spin), e.radius, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
       } else if (e.type === "obstacle") {
+        // Bonus points for safely avoiding an obstacle
+        if (!e.dodged && e.y > player.y + 45) {
+          e.dodged = true;
+          score += 25;
+          spawnFloatingText(e.x, player.y + 10, "DODGE +25", COLORS.shield);
+        }
         // Collision detection between player car and static obstacle
         const hitX = Math.abs(player.x - e.x) < e.w / 2 + player.radius * 0.72;
         const hitY = Math.abs(player.y - e.y) < e.h / 2 + player.radius * 0.85;
@@ -1343,7 +1416,39 @@
           }
           continue;
         }
+      } else if (e.type === "coin") {
+        // Collectible golden coin
+        if (Math.hypot(e.x - player.x, e.y - player.y) < player.radius + e.radius) {
+          const gain = 50 * combo;
+          score += gain;
+          sfx.orb(combo);
+          spawnBurst(e.x, e.y, COLORS.boost, 10, 160);
+          spawnFloatingText(e.x, e.y, `+${gain}`, COLORS.boost);
+          entities.splice(i, 1);
+          continue;
+        }
+      } else if (e.type === "coin") {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        const spin = Math.abs(Math.cos(performance.now() / 180));
+        ctx.shadowBlur = 12;
+        ctx.shadowColor = COLORS.boost;
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, Math.max(4, e.radius * spin), e.radius, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.restore();
       } else if (e.type === "obstacle") {
+        // Bonus points for safely avoiding an obstacle
+        if (!e.dodged && e.y > player.y + 45) {
+          e.dodged = true;
+          score += 25;
+          spawnFloatingText(e.x, player.y + 10, "DODGE +25", COLORS.shield);
+        }
         ctx.save();
         ctx.translate(e.x, e.y);
         if (e.kind === "barrier") {
