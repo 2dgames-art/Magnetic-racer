@@ -1186,54 +1186,93 @@
       } else if (e.type === "gate") {
         const col = e.polarity === 1 ? COLORS.north : COLORS.south;
 
-        // Visible pulsing magnetic field zone
+        // Glowing magnetic field zone (dual pulsing rings + soft radial glow)
         if (!e.triggered) {
-          const pulse = (Math.sin(performance.now() / 180) + 1) / 2;
+          const now = performance.now();
+          const pulse = (Math.sin(now / 160) + 1) / 2;
           ctx.save();
+          const fieldGrad = ctx.createRadialGradient(e.x, e.y, 10, e.x, e.y, 155);
+          fieldGrad.addColorStop(0, e.polarity === 1 ? "rgba(0, 229, 255, 0.24)" : "rgba(255, 46, 147, 0.24)");
+          fieldGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = fieldGrad;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 155, 0, Math.PI * 2);
+          ctx.fill();
+
           ctx.strokeStyle = col;
           ctx.lineWidth = 2;
-          ctx.globalAlpha = 0.14 + pulse * 0.14;
-          ctx.setLineDash([10, 10]);
+          ctx.globalAlpha = 0.22 + pulse * 0.22;
+          ctx.setLineDash([12, 10]);
+          ctx.lineDashOffset = -(now / 25);
           ctx.beginPath();
-          ctx.arc(e.x, e.y, 120 + pulse * 45, 0, Math.PI * 2);
+          ctx.arc(e.x, e.y, 95 + pulse * 30, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.globalAlpha = 0.14 + (1 - pulse) * 0.18;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, 130 + pulse * 38, 0, Math.PI * 2);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
         }
 
-        // Visible magnetic force tether arc when player is in range
+        // Animated attraction lines + electric sparks when player is in range
         if (e.pullActive) {
           ctx.save();
+          const now = performance.now();
           const tetherCol = e.pullMatch ? col : COLORS.hazard;
           ctx.strokeStyle = tetherCol;
-          ctx.shadowBlur = 16;
+          ctx.shadowBlur = 18;
           ctx.shadowColor = tetherCol;
-          ctx.lineWidth = e.pullMatch ? 4 : 2.5;
-          if (!e.pullMatch) ctx.setLineDash([8, 6]);
-          ctx.beginPath();
-          ctx.moveTo(e.x, e.y);
-          const midX = (e.x + player.x) / 2 + Math.sin(performance.now() / 35) * 14;
-          const midY = (e.y + player.y) / 2 + Math.cos(performance.now() / 35) * 10;
-          ctx.quadraticCurveTo(midX, midY, player.x, player.y);
-          ctx.stroke();
+
+          // Multi-strand animated electric arc lines
+          for (let s = -1; s <= 1; s++) {
+            ctx.lineWidth = s === 0 ? (e.pullMatch ? 4 : 2.5) : 1.5;
+            ctx.globalAlpha = s === 0 ? 0.95 : 0.45;
+            if (!e.pullMatch) ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.moveTo(e.x, e.y);
+            const midX = (e.x + player.x) / 2 + Math.sin(now / 32 + s * 2.1) * (16 + Math.abs(s) * 8);
+            const midY = (e.y + player.y) / 2 + Math.cos(now / 32 + s * 2.1) * 10;
+            ctx.quadraticCurveTo(midX, midY, player.x, player.y);
+            ctx.stroke();
+          }
           ctx.setLineDash([]);
+          ctx.globalAlpha = 1;
 
-          // Flowing force bead along the tether
-          const t = (performance.now() % 450) / 450;
-          const bt = e.pullMatch ? 1 - t : t;
-          const bx = (1 - bt) * (1 - bt) * e.x + 2 * (1 - bt) * bt * midX + bt * bt * player.x;
-          const by = (1 - bt) * (1 - bt) * e.y + 2 * (1 - bt) * bt * midY + bt * bt * player.y;
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(bx, by, 5, 0, Math.PI * 2);
-          ctx.fill();
+          // Flowing electric beads along the main attraction line
+          for (let b = 0; b < 2; b++) {
+            const t = ((now + b * 220) % 440) / 440;
+            const bt = e.pullMatch ? 1 - t : t;
+            const midX = (e.x + player.x) / 2 + Math.sin(now / 32) * 16;
+            const midY = (e.y + player.y) / 2 + Math.cos(now / 32) * 10;
+            const bx = (1 - bt) * (1 - bt) * e.x + 2 * (1 - bt) * bt * midX + bt * bt * player.x;
+            const by = (1 - bt) * (1 - bt) * e.y + 2 * (1 - bt) * bt * midY + bt * bt * player.y;
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Electric particles near the pull zone
+          if (Math.random() < 0.35) {
+            particles.push({
+              x: (e.x + player.x) / 2 + (Math.random() - 0.5) * 30,
+              y: (e.y + player.y) / 2 + (Math.random() - 0.5) * 30,
+              vx: (Math.random() - 0.5) * 90,
+              vy: (Math.random() - 0.5) * 90,
+              life: 0.22,
+              maxLife: 0.22,
+              size: 2.5,
+              color: tetherCol,
+            });
+          }
+
           ctx.shadowBlur = 0;
-
-          // Mini label near player
           ctx.fillStyle = tetherCol;
           ctx.font = "800 11px 'Segoe UI', sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText(e.pullMatch ? "MAGNET PULL" : "REPEL", player.x, player.y - 44);
+          ctx.fillText(e.pullMatch ? "⚡ MAGNET PULL" : "⚡ REPEL", player.x, player.y - 46);
           ctx.restore();
         }
 
