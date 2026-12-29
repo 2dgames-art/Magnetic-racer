@@ -19,6 +19,7 @@
   const instructionsScreen = document.getElementById("instructionsScreen");
   const levelScreen = document.getElementById("levelScreen");
   const pauseScreen = document.getElementById("pauseScreen");
+  const levelCompleteScreen = document.getElementById("levelCompleteScreen");
   const gameOverScreen = document.getElementById("gameOverScreen");
 
   const startBtn = document.getElementById("startBtn");
@@ -31,11 +32,18 @@
   const resumeBtn = document.getElementById("resumeBtn");
   const restartFromPauseBtn = document.getElementById("restartFromPauseBtn");
   const restartBtn = document.getElementById("restartBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const menuFromCompleteBtn = document.getElementById("menuFromCompleteBtn");
+  const completeSubtitle = document.getElementById("completeSubtitle");
+  const completeScore = document.getElementById("completeScore");
+  const completeBest = document.getElementById("completeBest");
+  const completeDist = document.getElementById("completeDist");
 
+  const LEVEL_ORDER = ["easy", "normal", "pro"];
   const LEVELS = {
-    easy: { label: "EASY", baseSpeed: 300, maxSpeed: 640, shields: 4, spawnMul: 1.25 },
-    normal: { label: "NORMAL", baseSpeed: 380, maxSpeed: 820, shields: 3, spawnMul: 1.0 },
-    pro: { label: "PRO", baseSpeed: 480, maxSpeed: 980, shields: 2, spawnMul: 0.78 },
+    easy: { label: "EASY", num: 1, baseSpeed: 300, maxSpeed: 640, shields: 4, spawnMul: 1.25, finishDist: 600 },
+    normal: { label: "NORMAL", num: 2, baseSpeed: 380, maxSpeed: 820, shields: 3, spawnMul: 1.0, finishDist: 900 },
+    pro: { label: "PRO", num: 3, baseSpeed: 480, maxSpeed: 980, shields: 2, spawnMul: 0.78, finishDist: 1200 },
   };
   let selectedLevel = "normal";
 
@@ -233,9 +241,34 @@
     startScreen.classList.add("hidden");
     instructionsScreen.classList.add("hidden");
     levelScreen.classList.add("hidden");
+    levelCompleteScreen.classList.add("hidden");
     pauseScreen.classList.add("hidden");
     gameOverScreen.classList.add("hidden");
     hud.classList.remove("hidden");
+  }
+
+  function completeLevel() {
+    gameState = "complete";
+    const cfg = LEVELS[selectedLevel];
+    score += 500;
+    if (score > bestScore) {
+      bestScore = Math.floor(score);
+      localStorage.setItem(STORAGE_KEY, String(bestScore));
+    }
+    sfx.orb(8);
+    spawnBurst(player.x, player.y, COLORS.boost, 32, 300);
+
+    const idx = LEVEL_ORDER.indexOf(selectedLevel);
+    const hasNext = idx < LEVEL_ORDER.length - 1;
+    completeSubtitle.textContent = hasNext
+      ? `Level ${cfg.num} (${cfg.label}) Complete! Ready for the next track?`
+      : `Champion! You conquered all Magnetic Racer levels!`;
+    completeScore.textContent = String(Math.floor(score));
+    completeBest.textContent = String(bestScore);
+    completeDist.textContent = `${Math.floor(distance)}m`;
+    nextLevelBtn.textContent = hasNext ? "NEXT LEVEL →" : "PLAY AGAIN";
+    bestVal.textContent = String(bestScore);
+    levelCompleteScreen.classList.remove("hidden");
   }
 
   function togglePause() {
@@ -488,6 +521,10 @@
     }
 
     distance += (activeSpeed * dt) / 38;
+    if (distance >= cfg.finishDist) {
+      completeLevel();
+      return;
+    }
     score += dt * 12 * (boostTimer > 0 ? 1.8 : 1);
     scrollOffset = (scrollOffset + activeSpeed * dt) % 90;
 
@@ -1523,6 +1560,23 @@
       levelCards.forEach((c) => c.classList.toggle("active", c === card));
       selectedLevelTag.textContent = `LEVEL: ${LEVELS[selectedLevel].label}`;
     });
+  });
+  nextLevelBtn.addEventListener("click", () => {
+    const idx = LEVEL_ORDER.indexOf(selectedLevel);
+    if (idx < LEVEL_ORDER.length - 1) {
+      selectedLevel = LEVEL_ORDER[idx + 1];
+    } else {
+      selectedLevel = LEVEL_ORDER[0];
+    }
+    levelCards.forEach((c) => c.classList.toggle("active", c.dataset.level === selectedLevel));
+    selectedLevelTag.textContent = `LEVEL: ${LEVELS[selectedLevel].label}`;
+    startGame();
+  });
+  menuFromCompleteBtn.addEventListener("click", () => {
+    levelCompleteScreen.classList.add("hidden");
+    hud.classList.add("hidden");
+    gameState = "start";
+    startScreen.classList.remove("hidden");
   });
   resumeBtn.addEventListener("click", togglePause);
   restartFromPauseBtn.addEventListener("click", startGame);

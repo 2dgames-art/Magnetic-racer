@@ -133,6 +133,33 @@
       </div>
     </div>
 
+    <!-- Level Complete Overlay -->
+    <div id="levelCompleteScreen" class="overlay hidden">
+      <div class="panel compact">
+        <div class="logo-mark">
+          <span class="bolt" style="font-size: 40px;">🏆</span>
+        </div>
+        <h2>CONGRATULATIONS!</h2>
+        <p id="completeSubtitle" class="subtitle" style="margin-bottom: 18px;">Level 1 Complete! You crossed the finish line.</p>
+        <div class="stats-row">
+          <div class="stat">
+            <span class="label">SCORE</span>
+            <span id="completeScore" class="value">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">BEST</span>
+            <span id="completeBest" class="value accent">0</span>
+          </div>
+          <div class="stat">
+            <span class="label">DISTANCE</span>
+            <span id="completeDist" class="value">0m</span>
+          </div>
+        </div>
+        <button id="nextLevelBtn" class="primary-btn">NEXT LEVEL →</button>
+        <button id="menuFromCompleteBtn" class="secondary-btn">BACK TO MENU</button>
+      </div>
+    </div>
+
     <!-- Game Over Overlay -->
     <div id="gameOverScreen" class="overlay hidden">
       <div class="panel compact">
