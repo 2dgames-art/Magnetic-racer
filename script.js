@@ -330,7 +330,7 @@
 
     const r = Math.random();
 
-    if (r < 0.42) {
+    if (r < 0.36) {
       // Polarized Energy Orb (opposite polarity attracts & scores)
       const lane = randLane();
       entities.push({
@@ -353,7 +353,7 @@
           polarity: Math.random() < 0.5 ? 1 : -1,
         });
       }
-    } else if (r < 0.76) {
+    } else if (r < 0.62) {
       // Magnetic Pylon (same polarity repels strongly; hitting hurts)
       const lane = randLane();
       entities.push({
@@ -363,7 +363,30 @@
         radius: 22,
         polarity: Math.random() < 0.5 ? 1 : -1,
       });
-    } else if (r < 0.90) {
+    } else if (r < 0.78) {
+      // Magnetic Gate spanning 2 lanes
+      const startLane = Math.floor(Math.random() * (lanes - 1));
+      entities.push({
+        type: "gate",
+        x: trackLeft + laneW * (startLane + 1),
+        y: -50,
+        w: laneW * 1.9,
+        h: 22,
+        polarity: Math.random() < 0.5 ? 1 : -1,
+        triggered: false,
+      });
+    } else if (r < 0.88) {
+      // Shortcut lane strip along the left or right edge
+      const side = Math.random() < 0.5 ? 0 : lanes - 1;
+      entities.push({
+        type: "shortcut",
+        x: laneX(side),
+        y: -110,
+        w: laneW * 0.78,
+        h: 150,
+        triggered: false,
+      });
+    } else if (r < 0.94) {
       // Speed Boost Strip
       const lane = randLane();
       entities.push({
@@ -551,6 +574,40 @@
             }
           }
         }
+      } else if (e.type === "gate" && !e.triggered) {
+        if (
+          Math.abs(player.y - e.y) < 22 &&
+          Math.abs(player.x - e.x) < e.w / 2
+        ) {
+          e.triggered = true;
+          const isMatch = e.polarity !== player.polarity;
+          const gain = isMatch ? 200 * combo : 80;
+          score += gain;
+          if (isMatch) {
+            combo = Math.min(8, combo + 1);
+            comboTimer = 4.5;
+            boostTimer = Math.max(boostTimer, 1.0);
+            sfx.orb(combo + 2);
+            spawnFloatingText(e.x, e.y - 14, `GATE +${gain}!`, COLORS.boost);
+          } else {
+            sfx.repel();
+            spawnFloatingText(e.x, e.y - 14, `+${gain}`, e.polarity === 1 ? COLORS.north : COLORS.south);
+          }
+          spawnBurst(player.x, player.y, e.polarity === 1 ? COLORS.north : COLORS.south, 18, 220);
+        }
+      } else if (e.type === "shortcut" && !e.triggered) {
+        if (
+          Math.abs(player.x - e.x) < e.w / 2 &&
+          Math.abs(player.y - e.y) < e.h / 2
+        ) {
+          e.triggered = true;
+          score += 250;
+          boostTimer = Math.max(boostTimer, 2.2);
+          shake = 4;
+          sfx.boost();
+          spawnBurst(player.x, player.y, COLORS.shield, 20, 240);
+          spawnFloatingText(player.x, e.y, "SHORTCUT +250!", COLORS.shield);
+        }
       } else if (e.type === "boost") {
         if (
           Math.abs(player.x - e.x) < e.w / 2 + player.radius * 0.7 &&
@@ -610,32 +667,80 @@
       ctx.translate(sx, sy);
     }
 
-    // Background clear
-    ctx.fillStyle = "#070b14";
-    ctx.fillRect(0, 0, width, height);
-
-    // Stars
-    for (const s of stars) {
-      ctx.fillStyle = `rgba(180, 220, 255, ${s.alpha})`;
-      ctx.fillRect(s.x, s.y, s.size, s.size * (boostTimer > 0 ? 5 : 1.4));
+    // Colorful Grass Background with mowing stripes
+    const stripeH = 90;
+    const stripeCount = Math.ceil(height / stripeH) + 2;
+    for (let i = -1; i < stripeCount; i++) {
+      const sy = i * stripeH + scrollOffset;
+      ctx.fillStyle = i % 2 === 0 ? "#1f7a3e" : "#258f49";
+      ctx.fillRect(0, sy, width, stripeH);
     }
 
-    // Track surface
+    // Decorative roadside bushes / trees scrolling on the grass
+    for (let i = -1; i < stripeCount; i++) {
+      const ty = i * stripeH + scrollOffset + 32;
+      const offset = (i % 2 === 0 ? 58 : 118);
+      // Left trees
+      if (trackLeft - offset > 18) {
+        ctx.fillStyle = "#14532d";
+        ctx.beginPath();
+        ctx.arc(trackLeft - offset, ty + 4, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.arc(trackLeft - offset - 3, ty - 2, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Right trees
+      if (trackRight + offset < width - 18) {
+        ctx.fillStyle = "#14532d";
+        ctx.beginPath();
+        ctx.arc(trackRight + offset, ty + 4, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.arc(trackRight + offset - 3, ty - 2, 16, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Dirt / sand outer shoulder
+    ctx.fillStyle = "#d9a05b";
+    ctx.fillRect(trackLeft - 30, 0, 30, height);
+    ctx.fillRect(trackRight, 0, 30, height);
+
+    // Classic Arcade Red & White Racing Borders (Curbs)
+    const curbH = 30;
+    const curbCount = Math.ceil(height / curbH) + 3;
+    const curbOff = scrollOffset % (curbH * 2);
+    for (let i = -2; i < curbCount; i++) {
+      const cy = i * curbH + curbOff;
+      ctx.fillStyle = i % 2 === 0 ? "#ef4444" : "#f8fafc";
+      ctx.fillRect(trackLeft - 14, cy, 14, curbH);
+      ctx.fillRect(trackRight, cy, 14, curbH);
+    }
+
+    // Track asphalt road surface
     const trackGrad = ctx.createLinearGradient(trackLeft, 0, trackRight, 0);
-    trackGrad.addColorStop(0, "#0e172a");
-    trackGrad.addColorStop(0.5, "#15213b");
-    trackGrad.addColorStop(1, "#0e172a");
+    trackGrad.addColorStop(0, "#1f2937");
+    trackGrad.addColorStop(0.5, "#334155");
+    trackGrad.addColorStop(1, "#1f2937");
     ctx.fillStyle = trackGrad;
     ctx.fillRect(trackLeft, 0, trackWidth, height);
 
+    // Subtle white shoulder lines
+    ctx.fillStyle = "rgba(248, 250, 252, 0.7)";
+    ctx.fillRect(trackLeft + 6, 0, 3, height);
+    ctx.fillRect(trackRight - 9, 0, 3, height);
+
     // Track lane dividers
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.16)";
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.45)";
+    ctx.lineWidth = 3;
     const lanes = 4;
     const laneW = trackWidth / lanes;
     for (let i = 1; i < lanes; i++) {
       const lx = trackLeft + laneW * i;
-      ctx.setLineDash([28, 62]);
+      ctx.setLineDash([32, 58]);
       ctx.lineDashOffset = -scrollOffset;
       ctx.beginPath();
       ctx.moveTo(lx, 0);
@@ -646,11 +751,11 @@
 
     // Magnetic glowing side rails
     const railColor = player.polarity === 1 ? COLORS.north : COLORS.south;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 14;
     ctx.shadowColor = railColor;
     ctx.fillStyle = railColor;
-    ctx.fillRect(trackLeft - 5, 0, 5, height);
-    ctx.fillRect(trackRight, 0, 5, height);
+    ctx.fillRect(trackLeft - 2, 0, 4, height);
+    ctx.fillRect(trackRight - 2, 0, 4, height);
     ctx.shadowBlur = 0;
 
     // Entities
@@ -713,6 +818,88 @@
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(e.polarity === 1 ? "N" : "S", 0, 1);
+        ctx.restore();
+      } else if (e.type === "gate" && !e.triggered) {
+        if (
+          Math.abs(player.y - e.y) < 22 &&
+          Math.abs(player.x - e.x) < e.w / 2
+        ) {
+          e.triggered = true;
+          const isMatch = e.polarity !== player.polarity;
+          const gain = isMatch ? 200 * combo : 80;
+          score += gain;
+          if (isMatch) {
+            combo = Math.min(8, combo + 1);
+            comboTimer = 4.5;
+            boostTimer = Math.max(boostTimer, 1.0);
+            sfx.orb(combo + 2);
+            spawnFloatingText(e.x, e.y - 14, `GATE +${gain}!`, COLORS.boost);
+          } else {
+            sfx.repel();
+            spawnFloatingText(e.x, e.y - 14, `+${gain}`, e.polarity === 1 ? COLORS.north : COLORS.south);
+          }
+          spawnBurst(player.x, player.y, e.polarity === 1 ? COLORS.north : COLORS.south, 18, 220);
+        }
+      } else if (e.type === "shortcut" && !e.triggered) {
+        if (
+          Math.abs(player.x - e.x) < e.w / 2 &&
+          Math.abs(player.y - e.y) < e.h / 2
+        ) {
+          e.triggered = true;
+          score += 250;
+          boostTimer = Math.max(boostTimer, 2.2);
+          shake = 4;
+          sfx.boost();
+          spawnBurst(player.x, player.y, COLORS.shield, 20, 240);
+          spawnFloatingText(player.x, e.y, "SHORTCUT +250!", COLORS.shield);
+        }
+      } else if (e.type === "gate") {
+        const col = e.polarity === 1 ? COLORS.north : COLORS.south;
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        // Glowing energy bar across lanes
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = col;
+        ctx.fillStyle = col;
+        ctx.globalAlpha = e.triggered ? 0.25 : 0.85;
+        ctx.fillRect(-e.w / 2, -5, e.w, 10);
+        // Left & right gate posts
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(-e.w / 2 - 8, -14, 14, 28);
+        ctx.fillRect(e.w / 2 - 6, -14, 14, 28);
+        ctx.shadowBlur = 0;
+        // Center polarity badge
+        ctx.fillStyle = "#07101d";
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.font = "900 13px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(e.polarity === 1 ? "N" : "S", 0, 1);
+        ctx.restore();
+      } else if (e.type === "shortcut") {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.fillStyle = "rgba(56, 242, 165, 0.22)";
+        ctx.strokeStyle = COLORS.shield;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 8]);
+        ctx.fillRect(-e.w / 2, -e.h / 2, e.w, e.h);
+        ctx.strokeRect(-e.w / 2, -e.h / 2, e.w, e.h);
+        ctx.setLineDash([]);
+        ctx.fillStyle = COLORS.shield;
+        ctx.font = "900 13px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("SHORTCUT", 0, -10);
+        ctx.font = "900 16px 'Segoe UI', sans-serif";
+        ctx.fillText("▲▲▲", 0, 12);
         ctx.restore();
       } else if (e.type === "boost") {
         ctx.save();
