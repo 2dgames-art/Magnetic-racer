@@ -427,6 +427,69 @@
       return;
     }
 
+    // Level 2 (Normal): Two simultaneous magnetic targets, narrow shortcuts, and dynamic hazards
+    if (selectedLevel === "normal") {
+      const r2 = Math.random();
+      if (r2 < 0.42) {
+        // Two simultaneous magnetic gates (N on one side, S on the other)
+        const leftPol = Math.random() < 0.5 ? 1 : -1;
+        entities.push({
+          type: "gate",
+          x: laneX(0.5),
+          y: -45,
+          w: laneW * 1.5,
+          h: 22,
+          polarity: leftPol,
+          triggered: false,
+        });
+        entities.push({
+          type: "gate",
+          x: laneX(2.5),
+          y: -45,
+          w: laneW * 1.5,
+          h: 22,
+          polarity: leftPol * -1,
+          triggered: false,
+        });
+      } else if (r2 < 0.72) {
+        // Narrow shortcut paired with magnetic gate
+        const side = Math.random() < 0.5 ? 0 : lanes - 1;
+        const sx = laneX(side);
+        entities.push({
+          type: "shortcut",
+          x: sx,
+          y: -150,
+          w: laneW * 0.54,
+          h: 170,
+          triggered: false,
+        });
+        entities.push({
+          type: "gate",
+          x: sx,
+          y: -40,
+          w: laneW * 0.95,
+          h: 22,
+          polarity: Math.random() < 0.5 ? 1 : -1,
+          isShortcutGate: true,
+          triggered: false,
+        });
+      } else {
+        // Dynamic moving hazard patrolling across lanes
+        entities.push({
+          type: "obstacle",
+          kind: "block",
+          x: laneX(randLane()),
+          y: -50,
+          w: 44,
+          h: 32,
+          radius: 22,
+          moving: true,
+          vx: (Math.random() < 0.5 ? 1 : -1) * (120 + Math.random() * 60),
+        });
+      }
+      return;
+    }
+
     const r = Math.random();
 
     if (r < 0.36) {
@@ -657,6 +720,20 @@
     for (let i = entities.length - 1; i >= 0; i--) {
       const e = entities[i];
       e.y += activeSpeed * dt;
+
+      // Dynamic moving hazards bounce across track lanes
+      if (e.moving) {
+        e.x += e.vx * dt;
+        const minX = trackLeft + e.w / 2 + 6;
+        const maxX = trackRight - e.w / 2 - 6;
+        if (e.x < minX) {
+          e.x = minX;
+          e.vx = Math.abs(e.vx);
+        } else if (e.x > maxX) {
+          e.x = maxX;
+          e.vx = -Math.abs(e.vx);
+        }
+      }
 
       if (e.type === "orb" || e.type === "pylon") {
         const dx = e.x - player.x;
