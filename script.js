@@ -474,18 +474,32 @@
           triggered: false,
         });
       } else {
-        // Dynamic moving hazard patrolling across lanes
-        entities.push({
-          type: "obstacle",
-          kind: "block",
-          x: laneX(randLane()),
-          y: -50,
-          w: 44,
-          h: 32,
-          radius: 22,
-          moving: true,
-          vx: (Math.random() < 0.5 ? 1 : -1) * (120 + Math.random() * 60),
-        });
+        // Dynamic moving hazard: moving barrier or rotating road spinner
+        if (Math.random() < 0.5) {
+          entities.push({
+            type: "obstacle",
+            kind: "barrier",
+            x: laneX(randLane()),
+            y: -50,
+            w: laneW * 0.65,
+            h: 22,
+            radius: 22,
+            moving: true,
+            vx: (Math.random() < 0.5 ? 1 : -1) * (135 + Math.random() * 55),
+          });
+        } else {
+          entities.push({
+            type: "obstacle",
+            kind: "spinner",
+            x: laneX(randLane()),
+            y: -55,
+            w: 58,
+            h: 58,
+            radius: 27,
+            angle: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() < 0.5 ? 1 : -1) * (3.2 + Math.random() * 1.6),
+          });
+        }
       }
       return;
     }
@@ -721,7 +735,7 @@
       const e = entities[i];
       e.y += activeSpeed * dt;
 
-      // Dynamic moving hazards bounce across track lanes
+      // Dynamic moving hazards glide smoothly across track lanes
       if (e.moving) {
         e.x += e.vx * dt;
         const minX = trackLeft + e.w / 2 + 6;
@@ -733,6 +747,11 @@
           e.x = maxX;
           e.vx = -Math.abs(e.vx);
         }
+      }
+
+      // Rotating road hazards spin smoothly
+      if (e.rotSpeed) {
+        e.angle = (e.angle || 0) + e.rotSpeed * dt;
       }
 
       if (e.type === "orb" || e.type === "pylon") {
@@ -1321,6 +1340,24 @@
           ctx.lineTo(-7, 2);
           ctx.closePath();
           ctx.fill();
+        } else if (e.kind === "spinner") {
+          // Rotating 4-blade road hazard
+          ctx.rotate(e.angle || 0);
+          ctx.shadowBlur = 14;
+          ctx.shadowColor = COLORS.hazard;
+          for (let b = 0; b < 4; b++) {
+            ctx.rotate(Math.PI / 2);
+            ctx.fillStyle = b % 2 === 0 ? "#ef4444" : "#facc15";
+            ctx.fillRect(-5, -e.radius, 10, e.radius * 2);
+          }
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = "#0f172a";
+          ctx.strokeStyle = "#f8fafc";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
         } else {
           // Yellow & black hazard block
           ctx.fillStyle = "#facc15";
